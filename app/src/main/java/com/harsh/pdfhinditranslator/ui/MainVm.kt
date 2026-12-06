@@ -20,7 +20,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import java.io.File
 
 class MainVm(app: Application) : AndroidViewModel(app) {
@@ -128,15 +130,21 @@ class MainVm(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    val modelStatus = MutableStateFlow("")
+
     fun downloadModel() {
         viewModelScope.launch {
+            modelStatus.value = "Downloading… (needs internet, can take 1–3 minutes)"
             msg.emit("Downloading Hindi model…")
             val p = MlKitProvider()
             try {
-                p.prepare()
-                msg.emit("Hindi model ready. Offline translation is available.")
+                withTimeout(240_000) { p.prepare() }
+                modelStatus.value = "✓ Hindi model is ready. Offline translation works."
+                msg.emit("Hindi model ready.")
+            } catch (e: TimeoutCancellationException) {
+                modelStatus.value = "✗ Timed out. Check internet, data saver and Google Play services, then try again."
             } catch (e: Exception) {
-                msg.emit("Model download failed: ${e.message}")
+                modelStatus.value = "✗ Failed: ${e.message ?: e.javaClass.simpleName}"
             } finally {
                 p.close()
             }

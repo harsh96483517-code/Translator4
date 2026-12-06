@@ -17,6 +17,7 @@ import com.harsh.pdfhinditranslator.core.Quality
 @Composable
 fun SettingsScreen(vm: MainVm, nav: NavHostController) {
     val s by vm.prefs.state.collectAsStateWithLifecycle()
+    val modelStatus by vm.modelStatus.collectAsStateWithLifecycle()
     var confirmOnline by remember { mutableStateOf(false) }
     GlassBackground {
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(16.dp)) {
@@ -43,6 +44,7 @@ fun SettingsScreen(vm: MainVm, nav: NavHostController) {
                     Text("Offline translation model", fontWeight = FontWeight.SemiBold)
                     Text("English→Hindi runs on your phone. The model (about 30 MB) is downloaded once; after that no internet is needed.", style = MaterialTheme.typography.bodySmall)
                     TextButton({ vm.downloadModel() }) { Text("Download Hindi model now") }
+                    if (modelStatus.isNotEmpty()) Text(modelStatus, style = MaterialTheme.typography.bodySmall)
                 }
                 GlassCard(Modifier.fillMaxWidth()) {
                     Text("Online translation (optional)", fontWeight = FontWeight.SemiBold)
