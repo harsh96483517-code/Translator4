@@ -39,6 +39,8 @@ fun HomeScreen(vm: MainVm, nav: NavHostController) {
     val docs by vm.docs.collectAsStateWithLifecycle()
     val history by vm.history.collectAsStateWithLifecycle()
     val importing by vm.importing.collectAsStateWithLifecycle()
+    val model by vm.model.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { vm.checkModel() }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) vm.importUris(uris)
     }
@@ -93,6 +95,9 @@ fun HomeScreen(vm: MainVm, nav: NavHostController) {
                         Text("App files: ${fmtSize(storage.first)}   •   Free: ${fmtSize(storage.second)}", style = MaterialTheme.typography.bodyMedium)
                     }
                 }
+            }
+            if (model.phase == "MISSING" || model.phase == "DOWNLOADING" || model.phase == "FAILED") {
+                item { GlassCard(Modifier.fillMaxWidth()) { ModelCardContent(vm) } }
             }
             item { Text("Recent documents", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
             if (docs.isEmpty()) item { Text("No documents yet. Import a PDF to begin.", style = MaterialTheme.typography.bodyMedium) }
