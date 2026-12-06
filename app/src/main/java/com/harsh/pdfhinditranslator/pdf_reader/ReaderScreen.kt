@@ -64,7 +64,7 @@ fun ReaderScreen(vm: MainVm, nav: NavHostController, id: String, which: String) 
 }
 
 @Composable
-private fun ReaderBody(vm: MainVm, nav: NavHostController, d: DocEntity, file: File, which: String, rs: ReaderState) {
+private fun ColumnScope.ReaderBody(vm: MainVm, nav: NavHostController, d: DocEntity, file: File, which: String, rs: ReaderState) {
     val scope = rememberCoroutineScope()
     val bookmarks by vm.dao.bookmarks(file.path).collectAsStateWithLifecycle(emptyList())
     val first by remember { derivedStateOf { rs.listState.firstVisibleItemIndex } }
