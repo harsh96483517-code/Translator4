@@ -1,3 +1,52 @@
-# Translator4
+# PDF Hindi Translator
 
-Initial repository setup for Zip2Git.
+Android app (Kotlin, Jetpack Compose, Material 3, MVVM, Room, Coroutines, WorkManager) that converts English PDFs into a **new, properly typeset Hindi PDF** and appends an automatic Hindi summary page titled **“संपूर्ण PDF का सारांश”** at the end.
+
+Package: `com.harsh.pdfhinditranslator` · minSdk 29 (Android 10) · targetSdk 34 · built for Galaxy A16 5G (6 GB).
+
+## Build (GitHub Actions)
+
+1. Push this folder to a GitHub repo (branch `main`).
+2. Open **Actions → Build Debug APK**. When it finishes, download the artifact **PDFHindiTranslator-debug-apk**.
+3. The Noto Sans Devanagari fonts (Regular + Bold, SIL OFL) are already in `app/src/main/assets/fonts/`. Without a Devanagari font the app refuses to translate with a clear message instead of printing boxes.
+
+No Gradle wrapper jar is committed; the workflow installs Gradle 8.7 itself. For Android Studio, open the folder and let it sync (or run `gradle wrapper` once).
+
+## How it works
+
+| Stage | Implementation |
+|---|---|
+| Import | Storage Access Framework, multi-select, copy into app storage (`Original/`), thumbnail, page count, size, text-vs-scanned detection |
+| Text extraction | pdfbox-android, one page at a time; headings by font size/bold, lists, paragraph merging, simple table detection |
+| OCR | ML Kit Text Recognition (bundled Latin model) on pages with almost no text; two-column ordering heuristic; optional **OCR review/edit screen** before translation |
+| Translation | ML Kit on-device English→Hindi (free, model ≈ 30 MB downloaded once). URLs, e-mails and formula-like text are kept untranslated. Quality = chunk size (fast / balanced / sentence-by-sentence). Optional online provider (`LibreTranslate`-compatible, https only, off by default, explicit consent) behind the `TranslationProvider` interface |
+| Hindi PDF | Android `PdfDocument` + `StaticLayout` (HarfBuzz shaping) + embedded Noto Sans Devanagari. A4 / A3 / Letter, or original page sizes; margins, wrapping, page numbers, headings, lists, tables, optional English text under each paragraph, font size setting |
+| Summary | On-device **extractive** summarizer: picks real sentences spread over the whole document (main topic, concepts, key points, facts/figures, definitions, formulas, conclusions, simple explanation), then translates them. Page references are source-PDF pages. Always appended after the translated pages and also saved separately in `Summary/` |
+| Jobs | WorkManager foreground job, per-page checkpoints (`work/<id>`), cancel and resume, progress % / page / ETA |
+| Files | `Original/`, `Translated/`, `Summary/`; rename, share, export to any folder, delete; originals are never deleted automatically |
+
+## Failure handling (nothing is skipped silently)
+
+* A page that fails to translate/OCR is written into the PDF with a red warning plus the original English text, listed on the result screen, and can be retried (“Retry failed pages”).
+* Empty pages get an explicit “no text found” note.
+* Password-protected, corrupted, non-PDF files, full storage, missing font and model-download failures show a specific message with Retry.
+
+## Known limitations (be aware)
+
+* **Not yet compiled or run on a device by the author.** First GitHub build may need small fixes; send me the Actions log.
+* Images/figures are **not** copied into the Hindi PDF (text-only rebuild). Scanned pages become OCR text.
+* Table detection is heuristic (works for simple aligned tables); OCR does not reconstruct tables.
+* Multi-column text PDFs can be read in the wrong order.
+* Formulas are kept as text; complex typeset equations (images) are lost.
+* The summary is extractive: faithful but not as fluent as an LLM. Machine translation quality is that of ML Kit.
+* Search inside generated Hindi PDFs depends on text extraction from the generated file.
+* Liquid Glass look is approximated with translucent surfaces, gradient borders and blurred background orbs (real blur needs Android 12+).
+* Background processing relies on a foreground service; Samsung battery optimisation may still interrupt very long jobs — the job resumes from the last finished page.
+
+## Tests
+
+`app/src/test` has unit tests for page ranges, formula/URL protection and summary faithfulness (`gradle testDebugUnitTest`). Device tests listed in the spec (500-page PDF, scans, tables, password-protected, mixed Hindi/English) still have to be run manually on the phone.
+
+## Structure
+
+`core` · `data` · `pdf_import` · `ocr_engine` · `translation_engine` · `summary_engine` · `pdf_generator` · `domain` · `worker` · `pdf_reader` · `ui` (single Gradle module, package-level separation).
