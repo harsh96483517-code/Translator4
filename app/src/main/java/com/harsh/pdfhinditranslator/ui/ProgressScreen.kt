@@ -58,7 +58,7 @@ fun ProgressScreen(vm: MainVm, nav: NavHostController, id: String) {
                 Spacer(Modifier.height(8.dp))
                 when (d.status) {
                     "RUNNING" -> {
-                        val label = if (d.stage == "MODEL_DOWNLOAD") "Preparing Hindi model (first run downloads ~30 MB)…" else "Page ${d.curPage} of ${d.totalPages}"
+                        val label = if (d.stage == "MODEL_DOWNLOAD") "Preparing Hindi model (first run downloads it, this can take a while)…" else "Page ${d.curPage} of ${d.totalPages}"
                         Text(label)
                         Text("Estimated time left: ${fmtEta(d.etaSec)}", style = MaterialTheme.typography.bodySmall)
                     }

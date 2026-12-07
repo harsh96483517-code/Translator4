@@ -25,6 +25,11 @@ import com.harsh.pdfhinditranslator.pdf_reader.ReaderScreen
 import com.harsh.pdfhinditranslator.ui.*
 
 class MainActivity : ComponentActivity() {
+    override fun onStart() {
+        super.onStart()
+        app.models.refreshAsync() // model may have finished (or been removed) while we were in the background
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

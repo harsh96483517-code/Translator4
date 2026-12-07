@@ -5,6 +5,8 @@ import android.app.DownloadManager
 import com.google.mlkit.common.model.RemoteModelManager
 import com.google.mlkit.nl.translate.TranslateLanguage
 import com.google.mlkit.nl.translate.TranslateRemoteModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.tasks.await
 import android.content.Intent
@@ -136,72 +138,14 @@ class MainVm(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    data class ModelUi(val phase: String = "CHECKING", val done: Long = 0, val total: Long = 0, val message: String = "")
-    val model = MutableStateFlow(ModelUi())
+    private val repo = (app as App).models
+    val modelState = repo.state
 
-    fun checkModel() {
-        viewModelScope.launch {
-            if (model.value.phase == "DOWNLOADING") return@launch
-            try {
-                val has = RemoteModelManager.getInstance()
-                    .isModelDownloaded(TranslateRemoteModel.Builder(TranslateLanguage.HINDI).build()).await()
-                if (model.value.phase != "DOWNLOADING") model.value = ModelUi(if (has) "READY" else "MISSING")
-            } catch (e: Exception) {
-                model.value = ModelUi("MISSING")
-            }
-        }
-    }
+    fun downloadModel() { repo.startDownload() }
+    fun refreshModel() { repo.refreshAsync() }
 
-    /** ML Kit downloads through Android's DownloadManager, so we can read the real byte counts. */
-    private fun activeDownloadBytes(dm: DownloadManager): Pair<Long, Long> {
-        var done = 0L
-        var total = 0L
-        try {
-            dm.query(DownloadManager.Query())?.use { c ->
-                val si = c.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)
-                val ti = c.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
-                val st = c.getColumnIndex(DownloadManager.COLUMN_STATUS)
-                while (c.moveToNext()) {
-                    val s = c.getInt(st)
-                    if (s == DownloadManager.STATUS_RUNNING || s == DownloadManager.STATUS_PENDING || s == DownloadManager.STATUS_PAUSED) {
-                        done += c.getLong(si)
-                        total += maxOf(0L, c.getLong(ti))
-                    }
-                }
-            }
-        } catch (_: Exception) { }
-        return done to total
-    }
-
-    fun downloadModel() {
-        if (model.value.phase == "DOWNLOADING") return
-        viewModelScope.launch {
-            model.value = ModelUi("DOWNLOADING")
-            val dm = ctx.getSystemService(DownloadManager::class.java)
-            val poll = launch {
-                var best = 0L
-                while (true) {
-                    val (d, t) = activeDownloadBytes(dm)
-                    best = maxOf(best, d)
-                    model.value = ModelUi("DOWNLOADING", if (t > 0) d else best, t)
-                    delay(400)
-                }
-            }
-            val p = MlKitProvider()
-            try {
-                withTimeout(600_000) { p.prepare() }
-                model.value = ModelUi("READY")
-                msg.emit("Hindi model ready. Offline translation works.")
-            } catch (e: TimeoutCancellationException) {
-                model.value = ModelUi("FAILED", message = "Timed out. Check internet, data saver and Google Play services, then try again.")
-            } catch (e: Exception) {
-                model.value = ModelUi("FAILED", message = "Download failed: ${e.message ?: e.javaClass.simpleName}")
-            } finally {
-                poll.cancel()
-                p.close()
-            }
-        }
-    }
+    /** ML Kit cannot abort its download: this only stops waiting, and the UI says so. */
+    fun cancelModelDownload() { repo.cancel() }
 
     suspend fun storage(): Pair<Long, Long> = withContext(Dispatchers.IO) { Dirs.used(ctx) to Dirs.free(ctx) }
 }

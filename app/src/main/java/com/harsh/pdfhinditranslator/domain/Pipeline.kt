@@ -156,7 +156,7 @@ class TranslationPipeline(private val ctx: Context) {
 
         // ---------- Phase B: translation ----------
         val failed = sortedMapOf<Int, String>()
-        val provider: TranslationProvider = if (settings.online) LibreProvider(settings.endpoint, settings.apiKey) else MlKitProvider()
+        val provider: TranslationProvider = if (settings.online) LibreProvider(settings.endpoint, settings.apiKey) else MlKitProvider(ctx.app.models)
         var warning: String? = null
         try {
             report("MODEL_DOWNLOAD", 0, 0.0)
@@ -167,9 +167,10 @@ class TranslationPipeline(private val ctx: Context) {
             } catch (e: Exception) {
                 return Outcome.Failed(
                     if (settings.online) "Online provider is not usable: ${e.message}"
-                    else "The Hindi translation model could not be downloaded. Connect to the internet once (about 30 MB), then retry. (${e.message})"
+                    else (e.message ?: "The Hindi translation model is not available.")
                 )
             }
+            if (!settings.online) ctx.app.models.refresh() // publish the fresh model status to the UI right away
             val tt = TextTranslator(provider, opts.quality)
 
             for ((i, p) in pages.withIndex()) {

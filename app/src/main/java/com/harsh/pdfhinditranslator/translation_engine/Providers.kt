@@ -1,6 +1,5 @@
 package com.harsh.pdfhinditranslator.translation_engine
 
-import com.google.mlkit.common.model.DownloadConditions
 import com.google.mlkit.nl.translate.TranslateLanguage
 import com.google.mlkit.nl.translate.Translation
 import com.google.mlkit.nl.translate.TranslatorOptions
@@ -21,8 +20,8 @@ interface TranslationProvider {
     fun close()
 }
 
-/** Default: free, on-device ML Kit English→Hindi (model downloaded once, ~30 MB). */
-class MlKitProvider : TranslationProvider {
+/** Default: free, on-device ML Kit English→Hindi. Model preparation goes through the shared [ModelRepository]. */
+class MlKitProvider(private val repo: ModelRepository) : TranslationProvider {
     override val name = "ML Kit (on-device)"
     override val isOnline = false
     private val tr = Translation.getClient(
@@ -32,7 +31,19 @@ class MlKitProvider : TranslationProvider {
             .build()
     )
 
-    override suspend fun prepare() { tr.downloadModelIfNeeded(DownloadConditions.Builder().build()).await() }
+    override suspend fun prepare() {
+        when (val st = repo.ensureReady()) {
+            ModelState.Ready -> Unit
+            is ModelState.Failed -> throw ModelUnavailableException(st.error)
+            ModelState.Cancelled -> throw ModelUnavailableException(
+                ModelError(ModelErrorKind.UNKNOWN, "Model preparation was stopped. Open Settings to check or restart the model download.", "state=Cancelled", false)
+            )
+            else -> throw ModelUnavailableException(
+                ModelError(ModelErrorKind.UNKNOWN, "The Hindi model is not ready yet.", "state=$st", false)
+            )
+        }
+    }
+
     override suspend fun translate(text: String): String = tr.translate(text).await()
     override fun close() { try { tr.close() } catch (_: Exception) { } }
 }

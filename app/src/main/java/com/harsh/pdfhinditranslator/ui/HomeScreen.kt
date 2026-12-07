@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import com.harsh.pdfhinditranslator.data.DocEntity
+import com.harsh.pdfhinditranslator.translation_engine.ModelState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -39,8 +40,7 @@ fun HomeScreen(vm: MainVm, nav: NavHostController) {
     val docs by vm.docs.collectAsStateWithLifecycle()
     val history by vm.history.collectAsStateWithLifecycle()
     val importing by vm.importing.collectAsStateWithLifecycle()
-    val model by vm.model.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { vm.checkModel() }
+    val modelState by vm.modelState.collectAsStateWithLifecycle()
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) vm.importUris(uris)
     }
@@ -96,7 +96,7 @@ fun HomeScreen(vm: MainVm, nav: NavHostController) {
                     }
                 }
             }
-            if (model.phase == "MISSING" || model.phase == "DOWNLOADING" || model.phase == "FAILED") {
+            if (modelState !is ModelState.Ready && modelState !is ModelState.Checking) {
                 item { GlassCard(Modifier.fillMaxWidth()) { ModelCardContent(vm) } }
             }
             item { Text("Recent documents", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
