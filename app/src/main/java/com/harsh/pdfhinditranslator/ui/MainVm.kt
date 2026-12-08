@@ -140,6 +140,12 @@ class MainVm(app: Application) : AndroidViewModel(app) {
 
     private val repo = (app as App).models
     val modelState = repo.state
+    private val indic = (app as App).indic
+    val indicState = indic.state
+    fun indicDownload() { indic.download() }
+    fun indicImport(uri: Uri) { indic.importFrom(uri) }
+    fun indicCancel() { indic.cancel() }
+    fun indicDelete() { indic.uninstall() }
 
     fun downloadModel() { repo.startDownload() }
     fun refreshModel() { repo.refreshAsync() }

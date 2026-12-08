@@ -9,7 +9,7 @@ import kotlinx.coroutines.delay
 /** Wraps a provider with sentence chunking, formula/URL protection, retries and a small cache. */
 class TextTranslator(private val provider: TranslationProvider, quality: Quality) {
     private val memo = HashMap<String, String>()
-    private val maxChunk = when (quality) {
+    private val maxChunk = if (provider.sentenceLevel) 0 else when (quality) {
         Quality.FAST -> 1500
         Quality.BALANCED -> 700
         Quality.BEST -> 0 // sentence by sentence
@@ -42,7 +42,7 @@ class TextTranslator(private val provider: TranslationProvider, quality: Quality
     }
 
     private suspend fun chunked(s: String): String {
-        val sents = Protector.sentences(s)
+        val sents = Protector.sentences(s, if (provider.sentenceLevel) 350 else 1200)
         if (maxChunk == 0) return sents.map { one(it) }.joinToString(" ")
         val out = ArrayList<String>()
         val cur = StringBuilder()

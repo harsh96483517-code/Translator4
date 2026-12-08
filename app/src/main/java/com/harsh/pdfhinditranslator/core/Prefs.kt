@@ -12,7 +12,8 @@ data class AppSettings(
     val previewOcr: Boolean = true,
     val online: Boolean = false,
     val endpoint: String = "",
-    val apiKey: String = ""
+    val apiKey: String = "",
+    val engine: Int = 0 // 0 = ML Kit, 1 = IndicTrans2
 )
 
 class Prefs(ctx: Context) {
@@ -24,7 +25,7 @@ class Prefs(ctx: Context) {
         runCatching { PageSizeOpt.valueOf(sp.getString("ps", "A4")!!) }.getOrDefault(PageSizeOpt.A4),
         runCatching { Quality.valueOf(sp.getString("q", "BALANCED")!!) }.getOrDefault(Quality.BALANCED),
         sp.getBoolean("pv", true), sp.getBoolean("online", false),
-        sp.getString("ep", "") ?: "", sp.getString("key", "") ?: ""
+        sp.getString("ep", "") ?: "", sp.getString("key", "") ?: "", sp.getInt("engine", 0)
     )
 
     fun update(f: (AppSettings) -> AppSettings) {
@@ -32,6 +33,6 @@ class Prefs(ctx: Context) {
         state.value = n
         sp.edit().putInt("theme", n.theme).putBoolean("haptics", n.haptics).putInt("fs", n.fontSize)
             .putString("ps", n.pageSize.name).putString("q", n.quality.name).putBoolean("pv", n.previewOcr)
-            .putBoolean("online", n.online).putString("ep", n.endpoint).putString("key", n.apiKey).apply()
+            .putBoolean("online", n.online).putString("ep", n.endpoint).putString("key", n.apiKey).putInt("engine", n.engine).apply()
     }
 }

@@ -31,6 +31,8 @@ interface ModelBackend {
     fun isOnline(): Boolean
     fun freeBytes(): Long
     fun playServices(): PlayServicesStatus
+    /** Raw Play services check result for diagnostics (e.g. "code=0 SUCCESS"). */
+    fun playServicesDetail(): String = ""
 }
 
 /** Survives process death: when a download was last requested (0 = none pending). */
@@ -195,8 +197,8 @@ class ModelRepository(
 
     private fun preflight(): ModelError? {
         when (backend.playServices()) {
-            PlayServicesStatus.UNAVAILABLE -> return err(ModelErrorKind.PLAY_SERVICES_UNAVAILABLE, "preflight: GoogleApiAvailability != SUCCESS")
-            PlayServicesStatus.OUTDATED -> return err(ModelErrorKind.PLAY_SERVICES_OUTDATED, "preflight: SERVICE_VERSION_UPDATE_REQUIRED")
+            PlayServicesStatus.UNAVAILABLE -> return err(ModelErrorKind.PLAY_SERVICES_UNAVAILABLE, "preflight: Play services check failed (${backend.playServicesDetail()})")
+            PlayServicesStatus.OUTDATED -> return err(ModelErrorKind.PLAY_SERVICES_OUTDATED, "preflight: Play services update required (${backend.playServicesDetail()})")
             PlayServicesStatus.OK -> Unit
         }
         if (!backend.isOnline()) return err(ModelErrorKind.NO_INTERNET, "preflight: no active network with INTERNET capability")
@@ -279,14 +281,15 @@ class ModelRepository(
             val chain = generateSequence(e) { it.cause }.take(8).toList()
             val tech = chain.joinToString(" <- ") { "${it.javaClass.name}: ${it.message}" }.take(700)
             val low = tech.lowercase()
+            val mentionsPs = "play services" in low || "google play" in low
             val networkish = chain.any { it is UnknownHostException || it is ConnectException || it is SocketTimeoutException || it is SocketException } ||
-                listOf("unable to resolve host", "network is unreachable", "no network", "network issue", "connectivity").any { it in low }
+                listOf("unable to resolve host", "network is unreachable", "no network", "network issue", "network_error", "connectivity").any { it in low }
             val kind = when {
                 listOf("no space left", "not enough space", "insufficient storage", "enospc").any { it in low } -> ModelErrorKind.INSUFFICIENT_STORAGE
-                "play services" in low || "google play" in low || chain.any { it.javaClass.simpleName == "ApiException" } ->
-                    if (listOf("update", "outdated", "version").any { it in low }) ModelErrorKind.PLAY_SERVICES_OUTDATED else ModelErrorKind.PLAY_SERVICES_UNAVAILABLE
+                mentionsPs && listOf("update", "outdated", "out of date").any { it in low } -> ModelErrorKind.PLAY_SERVICES_OUTDATED
+                mentionsPs && listOf("unavailable", "not available", "missing", "disabled", "not installed").any { it in low } -> ModelErrorKind.PLAY_SERVICES_UNAVAILABLE
                 networkish -> if (online) ModelErrorKind.DOWNLOAD_FAILED else ModelErrorKind.NO_INTERNET
-                chain.any { it is ModelBackendException || it.javaClass.simpleName == "MlKitException" } -> ModelErrorKind.DOWNLOAD_FAILED
+                chain.any { it is ModelBackendException || it.javaClass.simpleName == "MlKitException" || it.javaClass.simpleName == "ApiException" } -> ModelErrorKind.DOWNLOAD_FAILED
                 else -> ModelErrorKind.UNKNOWN
             }
             return ModelError(kind, msg(kind), tech, retryable(kind))

@@ -260,6 +260,8 @@ class ModelRepositoryTest {
         assertEquals(ModelErrorKind.INSUFFICIENT_STORAGE, ModelRepository.classify(IOException("No space left on device"), true).kind)
         assertEquals(ModelErrorKind.PLAY_SERVICES_OUTDATED, ModelRepository.classify(IllegalStateException("Google Play services update required"), true).kind)
         assertEquals(ModelErrorKind.UNKNOWN, ModelRepository.classify(IllegalArgumentException("odd"), true).kind)
+        // mentioning Play services alone must NOT be reported as "Play services unavailable"
+        assertEquals(ModelErrorKind.UNKNOWN, ModelRepository.classify(RuntimeException("Google Play services call failed"), true).kind)
         assertFalse(ModelRepository.classify(IllegalArgumentException("odd"), true).retryable)
     }
 }

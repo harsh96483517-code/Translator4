@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import com.harsh.pdfhinditranslator.data.DocEntity
+import com.harsh.pdfhinditranslator.translation_engine.IndicState
 import com.harsh.pdfhinditranslator.translation_engine.ModelState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -41,6 +42,8 @@ fun HomeScreen(vm: MainVm, nav: NavHostController) {
     val history by vm.history.collectAsStateWithLifecycle()
     val importing by vm.importing.collectAsStateWithLifecycle()
     val modelState by vm.modelState.collectAsStateWithLifecycle()
+    val settings by vm.prefs.state.collectAsStateWithLifecycle()
+    val indicState by vm.indicState.collectAsStateWithLifecycle()
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) vm.importUris(uris)
     }
@@ -96,8 +99,11 @@ fun HomeScreen(vm: MainVm, nav: NavHostController) {
                     }
                 }
             }
-            if (modelState !is ModelState.Ready && modelState !is ModelState.Checking) {
+            if (settings.engine == 0 && modelState !is ModelState.Ready && modelState !is ModelState.Checking) {
                 item { GlassCard(Modifier.fillMaxWidth()) { ModelCardContent(vm) } }
+            }
+            if (settings.engine == 1 && indicState !is IndicState.Installed && indicState !is IndicState.Checking) {
+                item { GlassCard(Modifier.fillMaxWidth()) { IndicCardContent(vm) } }
             }
             item { Text("Recent documents", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
             if (docs.isEmpty()) item { Text("No documents yet. Import a PDF to begin.", style = MaterialTheme.typography.bodyMedium) }

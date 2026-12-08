@@ -48,12 +48,19 @@ class MlKitBackend(private val ctx: Context) : ModelBackend {
 
     override fun freeBytes(): Long = ctx.filesDir.usableSpace
 
+    private fun psCode(): Int = GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(ctx)
+
     override fun playServices(): PlayServicesStatus =
-        when (GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(ctx)) {
+        when (psCode()) {
             ConnectionResult.SUCCESS, ConnectionResult.SERVICE_UPDATING -> PlayServicesStatus.OK
             ConnectionResult.SERVICE_VERSION_UPDATE_REQUIRED -> PlayServicesStatus.OUTDATED
             else -> PlayServicesStatus.UNAVAILABLE
         }
+
+    override fun playServicesDetail(): String {
+        val c = psCode()
+        return "code=$c ${GoogleApiAvailability.getInstance().getErrorString(c)}"
+    }
 }
 
 class PrefsModelStore(ctx: Context) : ModelStore {

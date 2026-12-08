@@ -15,6 +15,8 @@ import java.net.URL
 interface TranslationProvider {
     val name: String
     val isOnline: Boolean
+    /** True for engines trained on single sentences (e.g. IndicTrans2): the translator then feeds one short sentence at a time. */
+    val sentenceLevel: Boolean get() = false
     suspend fun prepare()
     suspend fun translate(text: String): String
     fun close()

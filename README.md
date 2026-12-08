@@ -60,3 +60,12 @@ No Gradle wrapper jar is committed; the workflow installs Gradle 8.7 itself. For
 * Timeouts (6 min/attempt) and retries (max 3, exponential backoff) apply only to transient errors (download failed, timeout). Missing/outdated Play services, no internet and low storage fail immediately.
 * Errors keep the full exception chain in `ModelError.technical` and in logcat (`ModelRepo`).
 * Tests: `ModelRepositoryTest` (fake backend, virtual time).
+
+## IndicTrans2 engine (optional, offline)
+
+Settings → *Translation engine* lets you choose **ML Kit** (default) or **IndicTrans2** (AI4Bharat distilled 200M, English→Hindi, INT8 ONNX, run with ONNX Runtime).
+
+* The model files are fetched **by the app itself** from Hugging Face (`remiai3/TRANSLATION_MODELS`, folder `indictrans2-en-indic-dist-200M-ONNX-int8`). The file list and sizes are read from the repo at download time, so the progress bar (MB / total) is real, **Cancel really stops the transfer**, and partial files resume. Alternatively use *Import from folder* for files you downloaded yourself.
+* Tokenizer: built-in SentencePiece reader (unigram/BPE) over `model.SRC`; ids come from `dict.SRC.json` / `dict.TGT.json`.
+* Decoding is **greedy without KV cache**: slower (a few seconds per sentence on a phone) but independent of the exact export tensor names. The graph input names are discovered at runtime; if an export uses unsupported inputs the error lists them.
+* Not verified on a device by the author. Text pre/post-processing is simpler than the official IndicProcessor (no number/entity masking).

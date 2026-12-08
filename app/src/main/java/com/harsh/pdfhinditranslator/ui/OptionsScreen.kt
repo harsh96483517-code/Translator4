@@ -62,6 +62,12 @@ fun OptionsScreen(vm: MainVm, nav: NavHostController, id: String) {
                             )
                         }
                     }
+                    if (!s.online && s.engine == 1) {
+                        GlassCard(Modifier.fillMaxWidth()) {
+                            Text("Engine: IndicTrans2 (offline)", fontWeight = FontWeight.Bold)
+                            Text("Much slower than ML Kit (a few seconds per sentence). Best for short documents; change it in Settings.", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
                     GlassCard(Modifier.fillMaxWidth()) {
                         Text("Pages", fontWeight = FontWeight.SemiBold)
                         ChipRow(listOf(true, false), o.allPages, { if (it) "Full document" else "Selected / custom range" }) { o = o.copy(allPages = it) }

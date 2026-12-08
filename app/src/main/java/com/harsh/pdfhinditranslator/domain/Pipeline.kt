@@ -56,7 +56,7 @@ class TranslationPipeline(private val ctx: Context) {
 
         val settings = ctx.app.prefs.state.value
         val work = Dirs.work(ctx, docId)
-        val sig = "${opts.quality}|${opts.includeEnglish}|${settings.online}"
+        val sig = "${opts.quality}|${opts.includeEnglish}|${settings.online}|${settings.engine}"
         val sigFile = File(work, "sig.txt")
         if (sigFile.exists() && sigFile.readText() != sig) {
             work.listFiles { f -> f.name.startsWith("t") && f.name.endsWith(".json") }?.forEach { it.delete() }
@@ -156,7 +156,11 @@ class TranslationPipeline(private val ctx: Context) {
 
         // ---------- Phase B: translation ----------
         val failed = sortedMapOf<Int, String>()
-        val provider: TranslationProvider = if (settings.online) LibreProvider(settings.endpoint, settings.apiKey) else MlKitProvider(ctx.app.models)
+        val provider: TranslationProvider = when {
+            settings.online -> LibreProvider(settings.endpoint, settings.apiKey)
+            settings.engine == 1 -> IndicTrans2Provider(ctx.app.indic)
+            else -> MlKitProvider(ctx.app.models)
+        }
         var warning: String? = null
         try {
             report("MODEL_DOWNLOAD", 0, 0.0)
@@ -170,7 +174,7 @@ class TranslationPipeline(private val ctx: Context) {
                     else (e.message ?: "The Hindi translation model is not available.")
                 )
             }
-            if (!settings.online) ctx.app.models.refresh() // publish the fresh model status to the UI right away
+            if (provider is MlKitProvider) ctx.app.models.refresh() // publish the fresh model status to the UI right away
             val tt = TextTranslator(provider, opts.quality)
 
             for ((i, p) in pages.withIndex()) {

@@ -81,8 +81,8 @@ object Protector {
     fun findFormulas(sentence: String): List<String> =
         FORMULA_IN_TEXT.findAll(sentence).map { it.value.trim() }.filter { it.length in 4..60 }.toList()
 
-    fun sentences(t: String): List<String> =
-        t.split(SENT_SPLIT).map { it.trim() }.filter { it.isNotEmpty() }.flatMap { hardSplit(it, 1200) }
+    fun sentences(t: String, maxLen: Int = 1200): List<String> =
+        t.split(SENT_SPLIT).map { it.trim() }.filter { it.isNotEmpty() }.flatMap { hardSplit(it, maxLen) }
 
     fun hardSplit(s: String, max: Int): List<String> {
         if (s.length <= max) return listOf(s)

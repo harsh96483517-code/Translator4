@@ -40,7 +40,19 @@ fun SettingsScreen(vm: MainVm, nav: NavHostController) {
                     SwitchRow("Preview OCR text before translating", s.previewOcr) { v -> vm.prefs.update { it.copy(previewOcr = v) } }
                 }
                 GlassCard(Modifier.fillMaxWidth()) {
+                    Text("Translation engine (offline)", fontWeight = FontWeight.SemiBold)
+                    ChipRow(listOf(0, 1), s.engine, { if (it == 0) "ML Kit (Google)" else "IndicTrans2" }) { v -> vm.prefs.update { it.copy(engine = v) } }
+                    Text(
+                        if (s.engine == 0) "Fast. Needs the Hindi model from Google Play services (card below)."
+                        else "Made for Indian languages. Slower. Needs the IndicTrans2 model (second card below).",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                GlassCard(Modifier.fillMaxWidth()) {
                     ModelCardContent(vm)
+                }
+                GlassCard(Modifier.fillMaxWidth()) {
+                    IndicCardContent(vm)
                 }
                 GlassCard(Modifier.fillMaxWidth()) {
                     Text("Online translation (optional)", fontWeight = FontWeight.SemiBold)
